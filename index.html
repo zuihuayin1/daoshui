@@ -828,7 +828,7 @@ function buildFrostLocks(tubes, Lv, mode) {
 const LW = 390, LH = 844;
 const cv = document.getElementById('c');
 const cx = cv.getContext('2d');
-let dpr = 1, viewScale = 1;
+let dpr = 1, viewScale = 1, viewOffX = 0, viewOffY = 0;
 
 let _lastVW = 0, _lastVH = 0, _lastDPR = 0;
 
@@ -841,11 +841,13 @@ function resize() {
 
   dpr = nextDPR;
   viewScale = Math.min(vw / LW, vh / LH);
-  cv.style.width  = (LW * viewScale) + 'px';
-  cv.style.height = (LH * viewScale) + 'px';
-  cv.width  = Math.round(LW * dpr * viewScale);
-  cv.height = Math.round(LH * dpr * viewScale);
-  cx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
+  viewOffX = (vw - LW * viewScale) / 2;
+  viewOffY = (vh - LH * viewScale) / 2;
+  cv.style.width  = vw + 'px';
+  cv.style.height = vh + 'px';
+  cv.width  = Math.round(vw * dpr);
+  cv.height = Math.round(vh * dpr);
+  cx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, viewOffX * dpr, viewOffY * dpr);
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 60));
@@ -2132,12 +2134,26 @@ const bgBlobs = Array.from({ length: 4 }, (_, idx) => ({
   r: 115 + idx * 20, h: 220 + idx * 8, a: 0.065, ph: idx * 1.5,
 }));
 
+function fillFullViewport(style) {
+  cx.fillStyle = style;
+  cx.fillRect(-viewOffX / viewScale - 2, -viewOffY / viewScale - 2, _lastVW / viewScale + 4, _lastVH / viewScale + 4);
+}
+
 function drawBg(t) {
-  cx.clearRect(0, 0, LW, LH);
+  cx.save();
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.clearRect(0, 0, _lastVW, _lastVH);
+  const bg = cx.createRadialGradient(_lastVW / 2, _lastVH * 0.24, 10, _lastVW / 2, _lastVH * 0.24, Math.max(_lastVW, _lastVH) * 0.85);
+  bg.addColorStop(0, '#40567d');
+  bg.addColorStop(0.55, '#2b3c5c');
+  bg.addColorStop(1, '#1d2942');
+  cx.fillStyle = bg; cx.fillRect(0, 0, _lastVW, _lastVH);
+  cx.restore();
+
   const rg = cx.createRadialGradient(LW / 2, 140, 10, LW / 2, 140, 360);
   rg.addColorStop(0, 'rgba(138, 174, 236, 0.16)');
   rg.addColorStop(1, 'rgba(138, 174, 236, 0)');
-  cx.fillStyle = rg; cx.fillRect(0, 0, LW, LH);
+  fillFullViewport(rg);
   for (const b of bgBlobs) {
     const bx = b.x + Math.sin(t / 5200 + b.ph) * 14;
     const by = b.y + Math.cos(t / 6400 + b.ph) * 10;
@@ -3374,7 +3390,7 @@ function drawGachaScene(now) {
   if (gachaRuleOpen) {
     gachaHits = [];
     cx.save();
-    cx.fillStyle = 'rgba(10, 15, 29, 0.72)'; cx.fillRect(0, 0, LW, LH);
+    fillFullViewport('rgba(10, 15, 29, 0.72)');
     const rw = LW - 44, rh = 220, rx = 22, ry = (LH - rh) / 2;
     roundRect(cx, rx, ry, rw, rh, T.r2);
     cx.fillStyle = T.modalBg; cx.fill();
@@ -3406,7 +3422,7 @@ function drawGachaScene(now) {
     const themeSub = hasSSR ? '#E9D5FF' : (hasSR ? '#7DD3FC' : '#BAE6FD');
 
     cx.save();
-    cx.fillStyle = 'rgba(7, 11, 22, 0.95)'; cx.fillRect(0, 0, LW, LH);
+    fillFullViewport('rgba(7, 11, 22, 0.95)');
 
     // 星空背景微尘
     for (let s = 0; s < 26; s++) {
@@ -3521,8 +3537,7 @@ function drawGachaScene(now) {
           cx.restore();
           // 柔和闪白过渡到卡片揭晓
           const flashA = Math.sin(Math.PI * bp) * (hasSSR ? 0.82 : 0.58);
-          cx.fillStyle = `rgba(255, 255, 255, ${flashA.toFixed(3)})`;
-          cx.fillRect(0, 0, LW, LH);
+          fillFullViewport(`rgba(255, 255, 255, ${flashA.toFixed(3)})`);
         }
       }
 
@@ -3999,10 +4014,10 @@ function drawPlay(now) {
     const t = L();
     const p = easeOutCubic(Math.min(1, (now - winTime) / 420));
     cx.save(); cx.globalAlpha = p;
-    cx.fillStyle = 'rgba(6, 9, 17, 0.64)'; cx.fillRect(0, 0, LW, LH);
+    fillFullViewport('rgba(6, 9, 17, 0.64)');
     const wg = cx.createRadialGradient(LW / 2, LH * 0.45, 10, LW / 2, LH * 0.45, 210);
     wg.addColorStop(0, 'rgba(228, 208, 168, 0.16)'); wg.addColorStop(1, 'rgba(228, 208, 168, 0)');
-    cx.fillStyle = wg; cx.fillRect(0, 0, LW, LH);
+    fillFullViewport(wg);
 
     const cw = 294, ch = 264, cx0 = (LW - cw) / 2, cy0 = LH * 0.32;
     roundRect(cx, cx0, cy0, cw, ch, T.r2);
@@ -4163,8 +4178,7 @@ function drawModalAnimated(now, drawFn, closingT0) {
   }
   // 独立平缓背景遮罩（不随卡片缩放）
   cx.save();
-  cx.fillStyle = `rgba(10, 15, 29, ${(0.78 * p).toFixed(3)})`;
-  cx.fillRect(0, 0, LW, LH);
+  fillFullViewport(`rgba(10, 15, 29, ${(0.78 * p).toFixed(3)})`);
   cx.restore();
 
   cx.save();
@@ -4231,6 +4245,7 @@ function drawHoverTooltip(now) {
 }
 
 function frame(now) {
+  cx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, viewOffX * dpr, viewOffY * dpr);
   tickAnim(now);
   if (scene === 'home') drawHome(now);
   else if (scene === 'levels') drawLevels(now);
@@ -4246,13 +4261,16 @@ function frame(now) {
   drawAchToasts(now);
   drawHoverTooltip(now);
   drawPointerFx(now);
-  if (fadePct > 0) { cx.fillStyle = `rgba(31,44,70,${fadePct})`; cx.fillRect(0, 0, LW, LH); }
+  if (fadePct > 0) fillFullViewport(`rgba(31,44,70,${fadePct})`);
   requestAnimationFrame(frame);
 }
 
 function toLogical(e) {
   const r = cv.getBoundingClientRect();
-  return { x: (e.clientX - r.left) / (r.width / LW), y: (e.clientY - r.top) / (r.height / LH) };
+  return {
+    x: (e.clientX - r.left - viewOffX) / viewScale,
+    y: (e.clientY - r.top - viewOffY) / viewScale,
+  };
 }
 
 function hitTest(px, py) {
