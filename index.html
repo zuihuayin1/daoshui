@@ -13,7 +13,7 @@
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
-  width: 100%; height: 100%;
+  width: 100%; height: 100%; height: 100dvh;
   background: radial-gradient(circle at 50% 24%, #40567d 0%, #2b3c5c 55%, #1d2942 100%);
   overflow: hidden;
   touch-action: none;
@@ -25,8 +25,6 @@ html, body {
 }
 canvas {
   display: block;
-  max-width: 100vw;
-  max-height: 100vh;
 }
 </style>
 </head>
@@ -832,9 +830,17 @@ const cv = document.getElementById('c');
 const cx = cv.getContext('2d');
 let dpr = 1, viewScale = 1;
 
+let _lastVW = 0, _lastVH = 0, _lastDPR = 0;
+
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  viewScale = Math.min(window.innerWidth / LW, window.innerHeight / LH);
+  const vw = Math.floor(window.visualViewport ? window.visualViewport.width : window.innerWidth);
+  const vh = Math.floor(window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  const nextDPR = Math.min(window.devicePixelRatio || 1, 2);
+  if (vw === _lastVW && vh === _lastVH && nextDPR === _lastDPR) return;
+  _lastVW = vw; _lastVH = vh; _lastDPR = nextDPR;
+
+  dpr = nextDPR;
+  viewScale = Math.min(vw / LW, vh / LH);
   cv.style.width  = (LW * viewScale) + 'px';
   cv.style.height = (LH * viewScale) + 'px';
   cv.width  = Math.round(LW * dpr * viewScale);
@@ -842,6 +848,9 @@ function resize() {
   cx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
 }
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 60));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(document.documentElement);
 resize();
 
 /* ═══════════════════════════════════════════
