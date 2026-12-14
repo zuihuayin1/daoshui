@@ -105,12 +105,11 @@ const I18N = {
     modeHardFull: '困难模式',
     modeMasterFull: '高难模式',
     modeCustomFull: '自由定制',
-    modeDescNormal: '无限撤销 · 最多加3空瓶 · 无道具三星',
+    modeDescNormal: '无限撤销 · 最多加3空瓶',
     modeDescHard: '无免费撤销 · 可用背包道具 · 高挑战局',
     lvTitle: (L) => `第 ${L} 关`,
     lvShort: (L) => `第${L}关`,
-    hudMeta: (C, B, M) => `${C}色 · ${B}瓶 · ${M}步`,
-    starTarget: () => `不用道具得 ★★★`,
+    hudMeta: (C, B) => `${C}色 · ${B}瓶`,
     undo: '撤销',
     hint: '提示',
     restart: '重开',
@@ -183,7 +182,7 @@ const I18N = {
     frostLocked: '此瓶已凝霜，请先集满晶露对应颜色',
     frostUnlocked: '凝霜碎裂，封瓶已解除！',
     tightIntro: '本关空瓶收紧为 2 个，注意留出中转空间',
-    winCustomMeta: (m, sec) => `共用 ${m} 步 · 用时 ${sec} 秒`,
+    winCustomMeta: (_m, sec) => `用时 ${sec} 秒`,
     gachaTitle: '星尘祈愿',
     gachaBannerName: '虹彩澄波',
     gachaBannerSub: '一念澄明，万色归位',
@@ -250,12 +249,11 @@ const I18N = {
     modeHardFull: 'Hard Mode',
     modeMasterFull: 'Master Mode',
     modeCustomFull: 'Custom Mode',
-    modeDescNormal: 'Unlimited undo · +3 tubes max · 0 props = 3★',
+    modeDescNormal: 'Unlimited undo · +3 tubes max',
     modeDescHard: '0 free undos · Inventory props · Challenging',
     lvTitle: (L) => `Level ${L}`,
     lvShort: (L) => `Lv.${L}`,
-    hudMeta: (C, B, M) => `${C} Colors · ${B} Tubes · ${M} Moves`,
-    starTarget: () => `0 Props = ★★★`,
+    hudMeta: (C, B) => `${C} Colors · ${B} Tubes`,
     undo: 'Undo',
     hint: 'Hint',
     restart: 'Restart',
@@ -328,7 +326,7 @@ const I18N = {
     frostLocked: 'Frost-sealed! Complete the matching color first',
     frostUnlocked: 'Frost shattered — bottle unsealed!',
     tightIntro: 'Only 2 empty tubes this level — plan ahead',
-    winCustomMeta: (m, sec) => `${m} Moves · ${sec}s`,
+    winCustomMeta: (_m, sec) => `Time ${sec}s`,
     gachaTitle: 'Star Wish',
     gachaBannerName: 'Prismatic Tide',
     gachaBannerSub: 'One clear wish, every hue aligned',
@@ -571,7 +569,7 @@ function hasImmediateBottleComplete(tubes) {
 
 function levelQuality(tubes, palette, L, mode) {
   if (isSolved(tubes)) return false;
-  const noEasy = (L || 1) >= 4 || mode === 'hard';
+  const noEasy = (L || 1) >= 2 || mode === 'hard';
   if (noEasy && hasImmediateBottleComplete(tubes)) return false;
   let mixed = 0, pureFull = 0, segments = 0, longRuns = 0;
   for (const t of tubes) {
@@ -674,8 +672,8 @@ function targetDifficultyForLevel(L, mode, dda) {
   let target = 55;
   if (mode === 'normal') {
     if (L === 1) target = 20;
-    else if (L === 2) target = 40;
-    else if (L <= 4) target = 56 + (L - 3) * 6;
+    else if (L === 2) target = 48;
+    else if (L <= 4) target = 58 + (L - 3) * 6;
     else {
       target = 64 + Math.min(26, (L - 4) * 2.2);
       if (L % 10 === 5) target += 6;
@@ -695,7 +693,7 @@ function genLevel(L, mode, dda) {
   const palette = shuffle(pool).slice(0, C);
 
   const ddaVal = dda || 0;
-  const candCount = mode === 'hard' ? 12 : (L >= 6 ? 10 : (L >= 3 ? 6 : 1));
+  const candCount = mode === 'hard' ? 12 : (L >= 6 ? 10 : (L >= 2 ? 6 : 1));
   if (candCount === 1) return genLevelFromPalette(palette, E, L, mode);
 
   const targetDiff = targetDifficultyForLevel(L, mode, ddaVal);
@@ -1254,33 +1252,41 @@ function sfxPour(durSec) {
   const len = Math.floor(a.sampleRate * dSec);
   const buf = a.createBuffer(1, len, a.sampleRate);
   const d = buf.getChannelData(0);
+  // 柔化白噪生成温润的流水声，避免刺耳沙沙声
+  let last = 0;
   for (let i = 0; i < len; i++) {
-    const env = Math.sin(Math.PI * (i / len));
-    d[i] = (Math.random() * 2 - 1) * env * 0.65;
+    const env = Math.pow(Math.sin(Math.PI * (i / len)), 0.85);
+    last = last * 0.68 + (Math.random() * 2 - 1) * 0.32;
+    d[i] = last * env * 1.15;
   }
   const src = a.createBufferSource(); src.buffer = buf;
   const f = a.createBiquadFilter(); f.type = 'bandpass';
   f.frequency.setValueAtTime(520, now);
-  f.frequency.exponentialRampToValueAtTime(920, now + dSec * 0.55);
-  f.frequency.exponentialRampToValueAtTime(420, now + dSec);
-  f.Q.value = 1.05;
+  f.frequency.exponentialRampToValueAtTime(760, now + dSec * 0.65);
+  f.frequency.exponentialRampToValueAtTime(480, now + dSec);
+  f.Q.value = 0.85;
   const g = a.createGain();
-  g.gain.setValueAtTime(0.34 * volume, now);
+  g.gain.setValueAtTime(0.42 * volume, now);
   g.gain.exponentialRampToValueAtTime(0.0001, now + dSec + 0.03);
   src.connect(f).connect(g).connect(a.destination);
   src.start(now);
 
-  // 叠加柔和的流水上升音调，让移动端外放也清晰可听
-  const o = a.createOscillator(), og = a.createGain();
-  o.type = 'sine';
-  o.frequency.setValueAtTime(320, now);
-  o.frequency.exponentialRampToValueAtTime(560, now + dSec * 0.78);
-  og.gain.setValueAtTime(0.001, now);
-  og.gain.linearRampToValueAtTime(0.09 * volume, now + dSec * 0.18);
-  og.gain.exponentialRampToValueAtTime(0.0001, now + dSec);
-  o.connect(og).connect(a.destination);
-  o.start(now);
-  o.stop(now + dSec + 0.02);
+  // 2~3 颗极短促的水泡音（~22ms），模拟真实水流落入玻璃瓶的清脆冒泡声
+  const pops = [0.22, 0.48, 0.72];
+  for (let idx = 0; idx < pops.length; idx++) {
+    const t0 = now + dSec * pops[idx];
+    const baseF = 560 + idx * 140;
+    const o = a.createOscillator(), og = a.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(baseF, t0);
+    o.frequency.exponentialRampToValueAtTime(baseF * 1.45, t0 + 0.022);
+    og.gain.setValueAtTime(0.0001, t0);
+    og.gain.linearRampToValueAtTime(0.045 * volume, t0 + 0.005);
+    og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.025);
+    o.connect(og).connect(a.destination);
+    o.start(t0);
+    o.stop(t0 + 0.028);
+  }
 }
 
 /* ═══════════════════════════════════════════
@@ -2653,9 +2659,7 @@ function drawHUD(now) {
   const E = gameMode === 'custom' ? customCfg.empties : emptiesForLevel(level, gameMode);
   cx.fillStyle = T.textMuted;
   cx.font = `400 12px ${FONT_SANS}`;
-  const metaLine = gameMode === 'custom'
-    ? t.hudMeta(C, C + E, moves)
-    : `${t.hudMeta(C, C + E, moves)}  ·  ${t.starTarget()}`;
+  const metaLine = t.hudMeta(C, C + E);
   cx.fillText(metaLine, 66, 65);
 
   // 右上角：符号辅助 & 设置
@@ -2977,7 +2981,7 @@ function drawHistoryModal() {
       cx.fillText(mName, x + 14, y + 23);
 
       cx.fillStyle = T.textMuted; cx.font = `400 11.5px ${FONT_SANS}`;
-      cx.fillText(`${r.c}色 ${r.c + r.e}瓶 · ${r.moves}步 · ${r.sec}s`, x + 14, y + 43);
+      cx.fillText(`${r.c}色 ${r.c + r.e}瓶 · ${r.sec}s`, x + 14, y + 43);
 
       if (r.mode !== 'custom' && r.stars > 0) {
         for (let s = 1; s <= 3; s++) drawStar(cx, x + w - 48 + (s - 1) * 14, y + 28, 4.8, r.stars >= s);
