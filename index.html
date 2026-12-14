@@ -4,8 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1f2c46">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
 <title>倒水 · Water Sort</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -825,12 +829,21 @@ function buildFrostLocks(tubes, Lv, mode) {
 /* ═══════════════════════════════════════════
    画布与响应式缩放
 ═══════════════════════════════════════════ */
-const LW = 390, LH = 844;
+const LW = 390;
+let LH = 844;
 const cv = document.getElementById('c');
 const cx = cv.getContext('2d');
 let dpr = 1, viewScale = 1, viewOffX = 0, viewOffY = 0;
 
 let _lastVW = 0, _lastVH = 0, _lastDPR = 0;
+
+function syncHudMetrics() {
+  if (typeof BTNS !== 'undefined') {
+    BTN_Y = LH - 72;
+    for (const b of BTNS) b.y = BTN_Y;
+    for (const pb of PROP_BTNS) pb.y = BTN_Y - 56;
+  }
+}
 
 function resize() {
   const vw = Math.floor(window.visualViewport ? window.visualViewport.width : window.innerWidth);
@@ -840,7 +853,21 @@ function resize() {
   _lastVW = vw; _lastVH = vh; _lastDPR = nextDPR;
 
   dpr = nextDPR;
-  viewScale = Math.min(vw / LW, vh / LH);
+  if (vw <= 600) {
+    // 手机竖屏：100% 撑满屏幕宽度，逻辑高度按屏幕真实比例自适应，避免四周留空缩小
+    const rawScale = vw / LW;
+    const rawLH = Math.round(vh / rawScale);
+    if (rawLH >= 680) {
+      LH = Math.min(960, rawLH);
+      viewScale = rawScale;
+    } else {
+      LH = 680;
+      viewScale = Math.min(vw / LW, vh / LH);
+    }
+  } else {
+    LH = 844;
+    viewScale = Math.min(vw / LW, vh / LH);
+  }
   viewOffX = (vw - LW * viewScale) / 2;
   viewOffY = (vh - LH * viewScale) / 2;
   cv.style.width  = vw + 'px';
@@ -848,6 +875,8 @@ function resize() {
   cv.width  = Math.round(vw * dpr);
   cv.height = Math.round(vh * dpr);
   cx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, viewOffX * dpr, viewOffY * dpr);
+  syncHudMetrics();
+  if (typeof tubes !== 'undefined' && tubes.length && typeof layout === 'function') layout();
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 60));
@@ -2233,28 +2262,32 @@ function drawHome(now) {
     homeHits.push({ id, x: btn.x - btn.r - 4, y: btn.y - btn.r - 4, w: btn.r * 2 + 8, h: btn.r * 2 + 8 });
   }
 
-  // 主标题 & 佩戴称号
+  // 主标题 & 佩戴称号（随 LH 弹性分布）
+  const titleY = Math.round(LH * 0.165);
+  const tubeCenterY = Math.round(LH * 0.375);
+  const btn0Y = Math.min(484, LH - 278);
+
   cx.textAlign = 'center';
   cx.fillStyle = T.textPrimary;
   cx.font = `700 54px ${FONT_SERIF}`;
-  cx.fillText(t.title, LW / 2, 152 + bob);
+  cx.fillText(t.title, LW / 2, titleY + bob);
 
   const eqDef = save.equippedTitle ? ACHIEVEMENTS.find(a => a.id === save.equippedTitle) : null;
   const subTxt = eqDef ? `✦  ${eqDef[lang]}  ✦` : t.subtitle;
   cx.fillStyle = eqDef ? T.doneGold : T.textMuted;
   cx.font = `400 13px ${FONT_SANS}`;
-  cx.fillText(subTxt, LW / 2, 188 + bob);
+  cx.fillText(subTxt, LW / 2, titleY + 36 + bob);
 
   // 居中漂浮磨砂瓶展示
-  const n = HOME_TUBES.length, gap = 16;
+  const n = HOME_TUBES.length, gap = 14;
   const totalW = n * TW + (n - 1) * gap;
   const tx0 = (LW - totalW) / 2 + TW / 2;
   for (let k = 0; k < n; k++) {
-    drawTube(tx0 + k * (TW + gap), 336 + Math.sin(now / 950 + k * 0.9) * 4.5, HOME_TUBES[k], {});
+    drawTube(tx0 + k * (TW + gap), tubeCenterY + Math.sin(now / 950 + k * 0.9) * 4.5, HOME_TUBES[k], {});
   }
 
   // 主界面按钮组（简洁克制）
-  const bw = 216, bx = (LW - bw) / 2;
+  const bw = 224, bx = (LW - bw) / 2;
   const curLv = save[menuMode].unlocked;
   const playLabel = curLv > 1 ? t.homeContinue(curLv) : t.homePlay;
 
@@ -2277,26 +2310,26 @@ function drawHome(now) {
     }
     cx.lineWidth = 1; cx.fill(); cx.stroke();
     cx.fillStyle = gold ? T.doneGold : (primary || hov ? T.textPrimary : T.textSecondary);
-    cx.font = `${primary ? 600 : 500} ${primary ? 15 : 13.5}px ${FONT_SANS}`;
+    cx.font = `${primary ? 600 : 500} ${primary ? 15.5 : 13.5}px ${FONT_SANS}`;
     cx.textAlign = 'center';
     cx.fillText(label, 0, 5);
     cx.restore();
     homeHits.push({ id, x, y, w, h });
   };
 
-  drawHomeBtn('home_play',   playLabel,                     bx,        484, bw,  46, true,  false);
-  drawHomeBtn('home_levels', t.homeLevels,                  bx,        540, bw,  42, false, false);
-  drawHomeBtn('home_custom', t.homeCustom,                  bx,        592, 102, 40, false, false);
-  drawHomeBtn('open_shop',   t.homeShop(getAvailableStars()), bx + 114, 592, 102, 40, false, true);
-  drawHomeBtn('open_gacha',  t.homeWish,                    bx,        642, 102, 40, false, false);
-  drawHomeBtn('open_locker', `${t.homeLocker} (${save.blueberries || 0})`, bx + 114, 642, 102, 40, false, false);
+  drawHomeBtn('home_play',   playLabel,                     bx,        btn0Y,       bw,  46, true,  false);
+  drawHomeBtn('home_levels', t.homeLevels,                  bx,        btn0Y + 56,  bw,  42, false, false);
+  drawHomeBtn('home_custom', t.homeCustom,                  bx,        btn0Y + 108, 106, 40, false, false);
+  drawHomeBtn('open_shop',   t.homeShop(getAvailableStars()), bx + 118, btn0Y + 108, 106, 40, false, true);
+  drawHomeBtn('open_gacha',  t.homeWish,                    bx,        btn0Y + 158, 106, 40, false, false);
+  drawHomeBtn('open_locker', `${t.homeLocker} (${save.blueberries || 0})`, bx + 118, btn0Y + 158, 106, 40, false, false);
 
   // 储物柜按钮左侧点缀一颗精致矢量小蓝莓（无 emoji）
-  drawBlueberry(cx, bx + 114 + 14, 662, 5.0);
+  drawBlueberry(cx, bx + 118 + 14, btn0Y + 178, 5.0);
   // 星尘祈愿按钮左侧点缀一颗星芒
   cx.save();
   cx.fillStyle = T.accent; cx.textAlign = 'center'; cx.font = `600 11px ${FONT_SANS}`;
-  cx.fillText('✦', bx + 16, 666);
+  cx.fillText('✦', bx + 16, btn0Y + 182);
   cx.restore();
 
   // 底部简洁统计
@@ -2497,7 +2530,8 @@ function drawLevels(now) {
 /* ═══════════════════════════════════════════
    游戏内 HUD
 ═══════════════════════════════════════════ */
-const BTN_H = 46, BTN_Y = LH - 72;
+const BTN_H = 46;
+let BTN_Y = LH - 72;
 const BTNS = [
   { id: 'undo',    x: 24,  y: BTN_Y, w: 106, h: BTN_H },
   { id: 'hint',    x: 142, y: BTN_Y, w: 106, h: BTN_H },
@@ -4548,9 +4582,15 @@ window.addEventListener('keydown', e => {
   else if (k === 'r') doRestart();
 });
 
-/* ── 启动 ── */
+/* ── 启动与 PWA Service Worker 注册 ── */
+syncHudMetrics();
 menuPage = Math.floor((save.normal.unlocked - 1) / 20);
 requestAnimationFrame(frame);
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
