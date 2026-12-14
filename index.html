@@ -837,8 +837,9 @@ let dpr = 1, viewScale = 1, viewOffX = 0, viewOffY = 0;
 
 let _lastVW = 0, _lastVH = 0, _lastDPR = 0;
 
+let hudReady = false;
 function syncHudMetrics() {
-  if (typeof BTNS !== 'undefined') {
+  if (hudReady) {
     BTN_Y = LH - 72;
     for (const b of BTNS) b.y = BTN_Y;
     for (const pb of PROP_BTNS) pb.y = BTN_Y - 56;
@@ -876,7 +877,7 @@ function resize() {
   cv.height = Math.round(vh * dpr);
   cx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, viewOffX * dpr, viewOffY * dpr);
   syncHudMetrics();
-  if (typeof tubes !== 'undefined' && tubes.length && typeof layout === 'function') layout();
+  if (hudReady && tubes.length) layout();
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 60));
@@ -2542,6 +2543,7 @@ const PROP_BTNS = [
   { id: 'prop_shuffle', x: 142, y: BTN_Y - 56, w: 106, h: 32 },
   { id: 'prop_magic',   x: 260, y: BTN_Y - 56, w: 106, h: 32 },
 ];
+hudReady = true;
 const ICON_BACK = { x: 38,       y: 44, r: 17 };
 const ICON_SYM  = { x: LW - 74,  y: 44, r: 17 };
 const ICON_SET  = { x: LW - 32,  y: 44, r: 17 };
