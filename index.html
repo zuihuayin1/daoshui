@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1f2c46">
+<meta name="theme-color" content="#fbf4e8">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -18,7 +18,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   width: 100%; height: 100%; height: 100dvh;
-  background: radial-gradient(circle at 50% 24%, #40567d 0%, #2b3c5c 55%, #1d2942 100%);
+  background: linear-gradient(165deg, #eaf4ff 0%, #fbf3ee 52%, #eef7f4 100%);
   overflow: hidden;
   touch-action: none;
   user-select: none;
@@ -41,43 +41,43 @@ canvas {
    设计令牌 (Design Tokens)
 ═══════════════════════════════════════════ */
 const T = {
-  bg0: '#1f2c46',
-  bg1: '#2b3c5c',
-  modalBg: '#22304d',
-  bg3: 'rgba(255, 255, 255, 0.085)',
-  bg3Hover: 'rgba(255, 255, 255, 0.15)',
+  bg0: '#f4eadb',
+  bg1: '#fffdf8',
+  modalBg: '#fffdf9',
+  bg3: 'rgba(255, 255, 255, 0.90)',
+  bg3Hover: '#ffffff',
 
-  textPrimary:   'rgba(248, 250, 255, 0.96)',
-  textSecondary: 'rgba(226, 236, 252, 0.76)',
-  textMuted:     'rgba(206, 220, 245, 0.48)',
+  textPrimary:   '#3b2f24',
+  textSecondary: 'rgba(59, 47, 36, 0.72)',
+  textMuted:     'rgba(59, 47, 36, 0.46)',
 
-  borderSubtle:  'rgba(230, 240, 255, 0.12)',
-  borderNormal:  'rgba(230, 240, 255, 0.24)',
-  borderBright:  'rgba(240, 246, 255, 0.50)',
+  borderSubtle:  'rgba(105, 82, 58, 0.12)',
+  borderNormal:  'rgba(105, 82, 58, 0.22)',
+  borderBright:  'rgba(235, 134, 82, 0.60)',
 
-  accent:        '#90b8ff',
-  accentGlow:    'rgba(144, 184, 255, 0.42)',
-  doneGold:      'rgba(240, 218, 172, 0.86)',
-  doneGlow:      'rgba(240, 218, 172, 0.30)',
+  accent:        '#e8834a',
+  accentGlow:    'rgba(232, 131, 74, 0.24)',
+  doneGold:      '#c9902e',
+  doneGlow:      'rgba(201, 144, 46, 0.24)',
 
-  r1: 8,
-  r2: 14,
+  r1: 10,
+  r2: 16,
   r3: 22,
 };
 
 const COLOR_DEFS = [
-  { hex: '#d64550', zh: '茜红', en: 'Crimson', sym: 'circle' },
-  { hex: '#3b7dd8', zh: '群青', en: 'Cobalt',  sym: 'square' },
-  { hex: '#e8b931', zh: '藤黄', en: 'Amber',   sym: 'triangle' },
-  { hex: '#2fa866', zh: '翠绿', en: 'Emerald', sym: 'diamond' },
-  { hex: '#9457eb', zh: '紫藤', en: 'Violet',  sym: 'star' },
-  { hex: '#f07835', zh: '橘橙', en: 'Orange',  sym: 'cross' },
-  { hex: '#28b8c4', zh: '天青', en: 'Cyan',    sym: 'wave' },
-  { hex: '#e0609a', zh: '桃粉', en: 'Rose',    sym: 'ring' },
-  { hex: '#7a4b30', zh: '深褐', en: 'Umber',   sym: 'bar' },
-  { hex: '#b2d435', zh: '芽绿', en: 'Lime',    sym: 'dot2' },
-  { hex: '#dfd6c5', zh: '月白', en: 'Ivory',   sym: 'hollow' },
-  { hex: '#75254d', zh: '梅紫', en: 'Plum',    sym: 'slash' },
+  { hex: '#ff6b7b', zh: '草莓', en: 'Berry',   sym: 'circle' },
+  { hex: '#4fa3ff', zh: '晴蓝', en: 'Sky',     sym: 'square' },
+  { hex: '#ffd147', zh: '柠檬', en: 'Lemon',   sym: 'triangle' },
+  { hex: '#47d18c', zh: '青提', en: 'Mint',    sym: 'diamond' },
+  { hex: '#a67bff', zh: '葡萄', en: 'Grape',   sym: 'star' },
+  { hex: '#ff9248', zh: '甜橙', en: 'Orange',  sym: 'cross' },
+  { hex: '#3ad3d8', zh: '薄荷', en: 'Aqua',    sym: 'wave' },
+  { hex: '#ff7eb6', zh: '樱粉', en: 'Sakura',  sym: 'ring' },
+  { hex: '#a87454', zh: '焦糖', en: 'Caramel', sym: 'bar' },
+  { hex: '#a9df46', zh: '青柠', en: 'Lime',    sym: 'dot2' },
+  { hex: '#e8decb', zh: '奶油', en: 'Cream',   sym: 'hollow' },
+  { hex: '#b6548a', zh: '桑葚', en: 'Plum',    sym: 'slash' },
 ];
 const PALETTE = COLOR_DEFS.map(d => d.hex);
 
@@ -177,7 +177,7 @@ const I18N = {
     recordsEmpty: '暂无通关记录，先去倒一局吧',
     recordsSummary: (n, c) => `共通关 ${n} 局 · 自由定制 ${c} 局`,
     achHiddenCond: '条件未公开 · 探索解锁',
-    mysteryIntro: '新规则：底层迷雾（倒出上层后显形）',
+    mysteryIntro: '新规则：未知水层（倒出上层后显形）',
     frostIntro: '新机制：凝霜封瓶（集满晶露对应颜色即可解封）',
     frostLocked: '此瓶已凝霜，请先集满晶露对应颜色',
     frostUnlocked: '凝霜碎裂，封瓶已解除！',
@@ -321,7 +321,7 @@ const I18N = {
     recordsEmpty: 'No cleared games yet',
     recordsSummary: (n, c) => `${n} Cleared · ${c} Custom`,
     achHiddenCond: 'Hidden condition · Explore to unlock',
-    mysteryIntro: 'New Rule: Mystery Bottom Layers',
+    mysteryIntro: 'New Rule: Hidden Layers (Pour top to reveal)',
     frostIntro: 'New Rule: Frost-Sealed Bottle (Complete matching color to unseal)',
     frostLocked: 'Frost-sealed! Complete the matching color first',
     frostUnlocked: 'Frost shattered — bottle unsealed!',
@@ -456,14 +456,22 @@ function emptiesForLevel(L, mode) {
 }
 function mysteryRatioForLevel(L, mode) {
   if (mode === 'custom') return 0;
-  if (mode === 'normal' && L <= 4) return 0; // 第4关留给「凝霜封瓶」单变量教学
-  if (mode !== 'normal' && L === 1) return 0;
-  if (mode === 'normal' && L === 5) return 0.16;
-  if (mode !== 'normal' && L === 2) return 0.22;
+  if (mode === 'normal') {
+    if (L <= 4) return 0; // 第4关留给「凝霜封瓶」单变量教学
+    if (L === 5) return 0.18; // 第5关留给「底层水雾」单变量教学
+    if (L <= 8) {
+      // 前期（6~8关）一局只出现一种干扰：奇偶哈希错开凝霜与水雾
+      return levelHash(L + 19, mode) >= 0.5 ? 0.18 : 0;
+    }
+    const h = levelHash(L + 7, mode);
+    if (h < 0.36) return 0;
+    return Math.min(0.20, 0.14 + h * 0.12);
+  }
+  if (L === 1) return 0;
+  if (L === 2) return 0.22;
   const h = levelHash(L + 7, mode);
   if (h < 0.36) return 0;
-  const cap = mode === 'hard' ? 0.25 : 0.20;
-  return Math.min(cap, 0.14 + h * 0.15);
+  return Math.min(0.25, 0.14 + h * 0.15);
 }
 
 function frostCountForLevel(L, mode) {
@@ -471,6 +479,11 @@ function frostCountForLevel(L, mode) {
   if (mode === 'normal') {
     if (L <= 3) return 0;
     if (L === 4) return 1; // 第4关固定体验凝霜封瓶
+    if (L === 5) return 0; // 第5关专心体验底层水雾，不混出凝霜
+    if (L <= 8) {
+      // 前期（6~8关）与水雾错开，一局只出一种干扰
+      return levelHash(L + 19, mode) < 0.5 ? 1 : 0;
+    }
     const h = levelHash(L + 31, mode);
     if (h < 0.48) return 0;
     return 1;
@@ -1989,9 +2002,20 @@ function drawLockIcon(ctx, x, y, col) {
   ctx.restore();
 }
 
-function tubePath(ctx) {
+function tubePath(ctx, inset) {
+  const ins = inset || 0;
+  const w = TW - ins * 2;
+  const x0 = -w / 2, x1 = w / 2;
+  const y0 = -TH / 2 + ins * 0.5, y1 = TH / 2 - ins;
+  const r = Math.min(17, w * 0.38);
   ctx.beginPath();
-  ctx.rect(-TW / 2, -TH / 2, TW, TH);
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x0, y1 - r);
+  ctx.quadraticCurveTo(x0, y1, x0 + r, y1);
+  ctx.lineTo(x1 - r, y1);
+  ctx.quadraticCurveTo(x1, y1, x1, y1 - r);
+  ctx.lineTo(x1, y0);
+  ctx.closePath();
 }
 
 /* ── 极简几何符号（色觉辅助模式）── */
@@ -2053,27 +2077,42 @@ function fillLiquid(ctx, content, opts) {
   for (let idx = 0; idx < stripes.length; idx++) {
     const s = stripes[idx];
     const h = s.n * unitH;
-    const col = s.mys ? '#384b6e' : (PALETTE[s.c] || '#888');
+    const col = s.mys ? '#7c90b4' : (PALETTE[s.c] || '#888');
     const extraBot = idx === 0 ? TH : 1;
 
     ctx.fillStyle = col;
     ctx.fillRect(-spanW / 2, yBot - h, spanW, h + extraBot);
 
-    const grad = ctx.createLinearGradient(0, yBot - h, 0, yBot);
-    grad.addColorStop(0, 'rgba(255,255,255,0.06)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.12)');
-    ctx.fillStyle = grad;
+    // 清爽水彩高光：只加左侧极轻高光，保持颜色纯净明快
+    const cyl = ctx.createLinearGradient(-TW / 2, 0, TW / 2, 0);
+    cyl.addColorStop(0, 'rgba(255,255,255,0.28)');
+    cyl.addColorStop(0.28, 'rgba(255,255,255,0.08)');
+    cyl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = cyl;
     ctx.fillRect(-spanW / 2, yBot - h, spanW, h + extraBot);
 
     if (idx === stripes.length - 1) {
-      ctx.fillStyle = 'rgba(255,255,255,0.28)';
-      ctx.fillRect(-spanW / 2, yBot - h, spanW, 2);
+      if (tilt === 0) {
+        // 2.5D 椭圆液面（透视弯月面）
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, yBot - h, TW / 2 - 1.5, 4.4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.34)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.38)';
+        ctx.fillRect(-spanW / 2, yBot - h, spanW, 2.2);
+      }
     } else {
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
       ctx.fillRect(-spanW / 2, yBot - h, spanW, 1.2);
     }
     if (s.mys && h >= 14 && tilt === 0) {
-      ctx.fillStyle = 'rgba(220, 232, 255, 0.58)';
+      ctx.fillStyle = 'rgba(220, 232, 255, 0.62)';
       ctx.font = `700 13px ${FONT_SANS}`;
       ctx.textAlign = 'center';
       ctx.fillText('?', 0, yBot - h / 2 + 4.5);
@@ -2107,56 +2146,81 @@ function drawTube(x, y, content, opts) {
   }
 
   cx.save();
-  cx.shadowColor = o.selected ? 'rgba(110,156,247,0.24)' : 'rgba(0,0,0,0.55)';
-  cx.shadowBlur = o.selected ? 22 : 16;
-  cx.shadowOffsetY = o.selected ? 10 : 5;
-  tubePath(cx); cx.fillStyle = 'rgba(0,0,0,0.01)'; cx.fill();
+  cx.shadowColor = o.selected ? 'rgba(74, 131, 232, 0.28)' : 'rgba(36, 50, 75, 0.12)';
+  cx.shadowBlur = o.selected ? 18 : 14;
+  cx.shadowOffsetY = o.selected ? 8 : 5;
+  tubePath(cx); cx.fillStyle = 'rgba(255, 255, 255, 0.65)'; cx.fill();
   cx.restore();
 
-  tubePath(cx); cx.fillStyle = 'rgba(255,255,255,0.036)'; cx.fill();
+  tubePath(cx); cx.fillStyle = 'rgba(255, 255, 255, 0.50)'; cx.fill();
 
   cx.save();
-  cx.beginPath(); cx.rect(-TW / 2 + 1.5, -TH / 2, TW - 3, TH - BASE_H); cx.clip();
+  tubePath(cx, 1.8); cx.clip();
   const liqRot = -tilt + slosh;
   if (liqRot !== 0) cx.rotate(liqRot);
   fillLiquid(cx, content, { augC: o.augC, augN: o.augN, subN: o.subN, tilt, mystery: o.mystery });
   if (liqRot !== 0) cx.rotate(-liqRot);
   cx.restore();
 
-  cx.fillStyle = 'rgba(255,255,255,0.11)';
-  cx.fillRect(-TW / 2, TH / 2 - BASE_H, TW, BASE_H);
-  cx.strokeStyle = 'rgba(255,255,255,0.16)'; cx.lineWidth = 1;
-  cx.beginPath(); cx.moveTo(-TW / 2 + 1, TH / 2 - BASE_H); cx.lineTo(TW / 2 - 1, TH / 2 - BASE_H); cx.stroke();
+  // 2.5D 玻璃壁左右立体高光带与瓶底折射厚感
+  cx.save();
+  tubePath(cx); cx.clip();
+  const shineL = cx.createLinearGradient(-TW / 2, 0, -TW / 2 + 12, 0);
+  shineL.addColorStop(0, 'rgba(255,255,255,0.52)');
+  shineL.addColorStop(0.5, 'rgba(255,255,255,0.22)');
+  shineL.addColorStop(1, 'rgba(255,255,255,0)');
+  cx.fillStyle = shineL;
+  cx.fillRect(-TW / 2, -TH / 2, 12, TH);
 
-  cx.save(); tubePath(cx); cx.clip(); cx.drawImage(frostTex, -TW / 2, -TH / 2, TW, TH); cx.restore();
+  const shineR = cx.createLinearGradient(TW / 2 - 7, 0, TW / 2, 0);
+  shineR.addColorStop(0, 'rgba(255,255,255,0)');
+  shineR.addColorStop(1, 'rgba(255,255,255,0.38)');
+  cx.fillStyle = shineR;
+  cx.fillRect(TW / 2 - 7, -TH / 2, 7, TH);
 
-  cx.strokeStyle = 'rgba(255,255,255,0.07)'; cx.lineWidth = 1;
-  cx.beginPath();
-  cx.moveTo(-TW / 2 + 2.5, -TH / 2 + 2); cx.lineTo(-TW / 2 + 2.5, TH / 2 - BASE_H);
-  cx.moveTo( TW / 2 - 2.5, -TH / 2 + 2); cx.lineTo( TW / 2 - 2.5, TH / 2 - BASE_H);
-  cx.stroke();
+  // 底部厚玻璃弧光
+  cx.fillStyle = 'rgba(255,255,255,0.28)';
+  cx.fillRect(-TW / 2, TH / 2 - 7, TW, 7);
+  cx.restore();
 
   tubePath(cx);
   if (o.selected) {
-    cx.strokeStyle = T.accent; cx.lineWidth = 1.8;
+    cx.strokeStyle = T.accent; cx.lineWidth = 2;
     cx.shadowColor = T.accentGlow; cx.shadowBlur = 14;
   } else if (o.glow) {
-    cx.strokeStyle = `rgba(110,156,247,${0.45 + 0.5 * o.glow})`; cx.lineWidth = 1.6;
+    cx.strokeStyle = `rgba(74,131,232,${0.48 + 0.45 * o.glow})`; cx.lineWidth = 1.8;
     cx.shadowColor = T.accentGlow; cx.shadowBlur = 18 * o.glow;
   } else if (done) {
-    cx.strokeStyle = T.doneGold; cx.lineWidth = 1.3;
+    cx.strokeStyle = T.doneGold; cx.lineWidth = 1.6;
     cx.shadowColor = T.doneGlow; cx.shadowBlur = 12;
   } else {
-    cx.strokeStyle = o.hovered ? T.borderBright : T.borderNormal; cx.lineWidth = 1;
+    cx.strokeStyle = o.hovered ? T.borderBright : 'rgba(255,255,255,0.88)'; cx.lineWidth = 1.4;
   }
   cx.stroke(); cx.shadowBlur = 0;
 
-  cx.strokeStyle = o.selected ? T.accent : (done ? T.doneGold : (o.frozenKey >= 0 ? '#93C5FD' : T.borderBright));
-  cx.lineWidth = 1.2;
+  // 外圈淡淡的玻璃轮廓线，让白玻在浅底上也有清晰边界
+  if (!o.selected && !done) {
+    tubePath(cx);
+    cx.strokeStyle = 'rgba(105, 82, 58, 0.22)';
+    cx.lineWidth = 0.9;
+    cx.stroke();
+  }
+
+  // 2.5D 立体椭圆玻璃瓶口卷边
+  cx.save();
   cx.beginPath();
-  cx.moveTo(-TW / 2, -TH / 2); cx.lineTo(-TW / 2, -TH / 2 - 7);
-  cx.moveTo( TW / 2, -TH / 2); cx.lineTo( TW / 2, -TH / 2 - 7);
+  cx.ellipse(0, -TH / 2, TW / 2 + 2.2, 4.0, 0, 0, Math.PI * 2);
+  cx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+  cx.fill();
+  cx.strokeStyle = o.selected ? T.accent : (done ? T.doneGold : (o.frozenKey >= 0 ? '#60A5FA' : 'rgba(105, 82, 58, 0.26)'));
+  cx.lineWidth = 1.3;
   cx.stroke();
+  cx.beginPath();
+  cx.ellipse(0, -TH / 2, TW / 2 - 1, 2.2, 0, 0, Math.PI * 2);
+  cx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  cx.lineWidth = 1;
+  cx.stroke();
+  cx.restore();
 
   if (o.frozenKey >= 0) {
     // 凝霜封瓶：淡青冰霜覆层 + 冰裂纹 + 冰封瓶口 + 中央钥匙晶露徽章
@@ -2228,25 +2292,18 @@ function drawBg(t) {
   cx.save();
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.clearRect(0, 0, _lastVW, _lastVH);
-  const bg = cx.createRadialGradient(_lastVW / 2, _lastVH * 0.24, 10, _lastVW / 2, _lastVH * 0.24, Math.max(_lastVW, _lastVH) * 0.85);
-  bg.addColorStop(0, '#40567d');
-  bg.addColorStop(0.55, '#2b3c5c');
-  bg.addColorStop(1, '#1d2942');
+  const bg = cx.createLinearGradient(0, 0, 0, _lastVH);
+  bg.addColorStop(0, '#fffdf7');
+  bg.addColorStop(0.55, '#fbf3e6');
+  bg.addColorStop(1, '#f4e8d6');
   cx.fillStyle = bg; cx.fillRect(0, 0, _lastVW, _lastVH);
   cx.restore();
 
-  const rg = cx.createRadialGradient(LW / 2, 140, 10, LW / 2, 140, 360);
-  rg.addColorStop(0, 'rgba(138, 174, 236, 0.16)');
-  rg.addColorStop(1, 'rgba(138, 174, 236, 0)');
-  fillFullViewport(rg);
-  for (const b of bgBlobs) {
-    const bx = b.x + Math.sin(t / 5200 + b.ph) * 14;
-    const by = b.y + Math.cos(t / 6400 + b.ph) * 10;
-    const bg2 = cx.createRadialGradient(bx, by, 0, bx, by, b.r);
-    bg2.addColorStop(0, `hsla(${b.h}, 45%, 68%, ${b.a})`);
-    bg2.addColorStop(1, `hsla(${b.h}, 45%, 68%, 0)`);
-    cx.fillStyle = bg2; cx.fillRect(bx - b.r, by - b.r, b.r * 2, b.r * 2);
-  }
+  // 顶部一抹暖阳柔光，干净清爽不抢戏
+  const sun = cx.createRadialGradient(LW * 0.5, 90, 10, LW * 0.5, 90, 340);
+  sun.addColorStop(0, 'rgba(255, 224, 155, 0.24)');
+  sun.addColorStop(1, 'rgba(255, 224, 155, 0)');
+  fillFullViewport(sun);
 }
 
 /* ═══════════════════════════════════════════
@@ -2499,7 +2556,7 @@ function drawLevels(now) {
     if (sc !== 1) cx.scale(sc, sc);
     roundRect(cx, -cellW / 2, -cellH / 2, cellW, cellH, T.r1);
     if (!isUnlocked) {
-      cx.fillStyle = 'rgba(255,255,255,0.025)';
+      cx.fillStyle = 'rgba(36,50,75,0.04)';
       cx.fill();
       cx.strokeStyle = 'rgba(255,255,255,0.07)';
     } else if (isCurrent) {
@@ -2545,7 +2602,7 @@ function drawLevels(now) {
     cx.translate(bx + 20, pageY + 18);
     if (sc !== 1) cx.scale(sc, sc);
     roundRect(cx, -20, -18, 40, 36, T.r1);
-    cx.fillStyle = dim ? 'rgba(255,255,255,0.02)' : (hov ? T.bg3Hover : T.bg3); cx.fill();
+    cx.fillStyle = dim ? 'rgba(255,255,255,0.42)' : (hov ? T.bg3Hover : T.bg3); cx.fill();
     cx.strokeStyle = dim ? 'rgba(255,255,255,0.06)' : T.borderSubtle; cx.lineWidth = 1; cx.stroke();
     cx.fillStyle = dim ? T.textMuted : T.textPrimary;
     cx.font = `600 18px ${FONT_SANS}`; cx.textAlign = 'center';
@@ -2678,16 +2735,13 @@ function drawHUD(now) {
     // 卡片底板
     roundRect(cx, -pb.w / 2, -pb.h / 2, pb.w, pb.h, 12);
     if (pm.disabled) {
-      cx.fillStyle = 'rgba(255,255,255,0.02)';
+      cx.fillStyle = 'rgba(255,255,255,0.42)';
       cx.fill();
-      cx.strokeStyle = 'rgba(255,255,255,0.07)';
+      cx.strokeStyle = 'rgba(36,50,75,0.07)';
     } else {
-      const bg = cx.createLinearGradient(0, -pb.h / 2, 0, pb.h / 2);
-      bg.addColorStop(0, hov ? 'rgba(255,255,255,0.11)' : 'rgba(255,255,255,0.065)');
-      bg.addColorStop(1, hov ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.025)');
-      cx.fillStyle = bg;
+      cx.fillStyle = hov ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.86)';
       cx.fill();
-      cx.strokeStyle = hov ? pm.accent : (pm.kind === 'magic' ? 'rgba(247,211,138,0.42)' : 'rgba(255,255,255,0.14)');
+      cx.strokeStyle = hov ? pm.accent : (pm.kind === 'magic' ? 'rgba(196,142,47,0.42)' : 'rgba(36,50,75,0.12)');
     }
     cx.lineWidth = 1;
     cx.stroke();
@@ -2695,10 +2749,10 @@ function drawHUD(now) {
     // 左侧图标徽章
     const iconX = -pb.w / 2 + 19;
     cx.save();
-    if (pm.disabled) cx.globalAlpha = 0.34;
+    if (pm.disabled) cx.globalAlpha = 0.36;
     cx.beginPath();
     cx.arc(iconX, 0, 14, 0, Math.PI * 2);
-    cx.fillStyle = pm.disabled ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.06)';
+    cx.fillStyle = pm.disabled ? 'rgba(36,50,75,0.04)' : 'rgba(74,131,232,0.10)';
     cx.fill();
     drawPropIcon(cx, pm.kind, iconX, 0, 0.78, now);
     cx.restore();
@@ -2732,7 +2786,7 @@ function drawHUD(now) {
     cx.translate(b.x + b.w / 2, b.y + b.h / 2);
     if (sc !== 1) cx.scale(sc, sc);
     roundRect(cx, -b.w / 2, -b.h / 2, b.w, b.h, T.r1);
-    cx.fillStyle = dim ? 'rgba(255,255,255,0.02)' : (hov ? T.bg3Hover : T.bg3); cx.fill();
+    cx.fillStyle = dim ? 'rgba(255,255,255,0.42)' : (hov ? T.bg3Hover : T.bg3); cx.fill();
     cx.strokeStyle = dim ? T.borderSubtle : (hov ? T.borderBright : T.borderNormal); cx.lineWidth = 1; cx.stroke();
 
     cx.fillStyle = dim ? T.textMuted : (hov ? T.textPrimary : T.textSecondary);
@@ -2828,7 +2882,7 @@ function drawSettingsModal() {
   cx.fillText(`${t.volume}  ${Math.round(volume * 100)}%`, mx + 24, my + 148);
   const barX = mx + 24, barY = my + 162, barW = mw - 48, barH = 28;
   roundRect(cx, barX, barY, barW, 8, 4);
-  cx.fillStyle = 'rgba(255,255,255,0.08)'; cx.fill();
+  cx.fillStyle = 'rgba(36,50,75,0.06)'; cx.fill();
   if (volume > 0) {
     roundRect(cx, barX, barY, Math.max(8, barW * volume), 8, 4);
     cx.fillStyle = T.accent; cx.fill();
@@ -3191,7 +3245,7 @@ function drawLockerScene(now) {
 
   const avail = getAvailableStars(), berries = save.blueberries || 0;
   roundRect(cx, LW - 122, by + 4, 100, 28, 14);
-  cx.fillStyle = 'rgba(255,255,255,0.07)'; cx.fill();
+  cx.fillStyle = 'rgba(255,255,255,0.76)'; cx.fill();
   cx.strokeStyle = T.borderSubtle; cx.stroke();
   cx.textAlign = 'left'; cx.fillStyle = T.doneGold; cx.font = `600 11.5px ${FONT_SANS}`;
   cx.fillText(`★${avail}`, LW - 110, by + 22);
@@ -3255,7 +3309,7 @@ function drawLockerScene(now) {
   const loreY = 278, loreH = 56;
   cx.save();
   roundRect(cx, mx, loreY, mw, loreH, T.r1);
-  cx.fillStyle = 'rgba(255,255,255,0.04)'; cx.fill();
+  cx.fillStyle = 'rgba(36,50,75,0.04)'; cx.fill();
   cx.strokeStyle = T.borderSubtle; cx.lineWidth = 1; cx.stroke();
   cx.textAlign = 'left'; cx.fillStyle = selObj.tagCol; cx.font = `600 11px ${FONT_SANS}`;
   cx.fillText(`[${selObj.tag}] ${selObj.name}`, mx + 12, loreY + 18);
@@ -3326,7 +3380,7 @@ function drawLockerScene(now) {
     cx.strokeStyle = full ? T.doneGold : T.borderNormal;
     cx.lineWidth = full ? 1.5 : 1.1; cx.stroke();
     roundRect(cx, -jarW / 2 + 8, -jarH / 2 - 8, jarW - 16, 9, 3);
-    cx.fillStyle = 'rgba(255,255,255,0.08)'; cx.fill();
+    cx.fillStyle = 'rgba(36,50,75,0.06)'; cx.fill();
     cx.strokeStyle = full ? T.doneGold : T.borderNormal; cx.stroke();
 
     if (full) {
@@ -3407,7 +3461,7 @@ function drawGachaScene(now) {
 
   const avail = getAvailableStars();
   roundRect(cx, LW - 134, by + 4, 72, 28, 14);
-  cx.fillStyle = 'rgba(255,255,255,0.07)'; cx.fill();
+  cx.fillStyle = 'rgba(255,255,255,0.76)'; cx.fill();
   cx.strokeStyle = T.borderSubtle; cx.stroke();
   cx.textAlign = 'center'; cx.fillStyle = T.doneGold; cx.font = `600 12px ${FONT_SANS}`;
   cx.fillText(`★ ${avail}`, LW - 98, by + 22);
@@ -3474,7 +3528,7 @@ function drawGachaScene(now) {
   cx.fillStyle = T.textSecondary; cx.font = `500 11.5px ${FONT_SANS}`;
   cx.fillText(t.gachaPity(pity), LW / 2, barY - 8);
   roundRect(cx, barX, barY, barW, 8, 4);
-  cx.fillStyle = 'rgba(255,255,255,0.08)'; cx.fill();
+  cx.fillStyle = 'rgba(36,50,75,0.06)'; cx.fill();
   if (pity > 0) {
     roundRect(cx, barX, barY, Math.max(12, barW * (pity / 10)), 8, 4);
     const pg = cx.createLinearGradient(barX, 0, barX + barW, 0);
@@ -3731,7 +3785,7 @@ function drawGachaScene(now) {
         cx.strokeStyle = meta.col; cx.lineWidth = it.rarity === 'SSR' ? 2.2 : 1.4; cx.stroke();
 
         roundRect(cx, LW / 2 - 28, cy2 + 24, 56, 22, 11);
-        cx.fillStyle = 'rgba(255,255,255,0.08)'; cx.fill();
+        cx.fillStyle = 'rgba(36,50,75,0.06)'; cx.fill();
         cx.textAlign = 'center'; cx.fillStyle = meta.col; cx.font = `700 12px ${FONT_SANS}`;
         cx.fillText(meta.tag, LW / 2, cy2 + 39);
 
@@ -3849,7 +3903,7 @@ function drawCustomScene(now) {
   const mx = 20, mw = LW - 40, gy = 86, gh = 330;
   cx.save();
   roundRect(cx, mx, gy, mw, gh, 20);
-  cx.fillStyle = 'rgba(255,255,255,0.055)'; cx.fill();
+  cx.fillStyle = 'rgba(255,255,255,0.78)'; cx.fill();
   cx.strokeStyle = T.borderNormal; cx.lineWidth = 1; cx.stroke();
 
   const C = customCfg.colors.length, E = customCfg.empties;
@@ -3915,7 +3969,7 @@ function drawCustomScene(now) {
   const listY = 432, listH = 356;
   cx.save();
   roundRect(cx, mx, listY, mw, listH, 20);
-  cx.fillStyle = 'rgba(255,255,255,0.04)'; cx.fill();
+  cx.fillStyle = 'rgba(36,50,75,0.04)'; cx.fill();
   cx.strokeStyle = T.borderSubtle; cx.lineWidth = 1; cx.stroke();
 
   const boards = save.customBoards || [];
@@ -4139,18 +4193,18 @@ function drawPlay(now) {
     const t = L();
     const p = easeOutCubic(Math.min(1, (now - winTime) / 420));
     cx.save(); cx.globalAlpha = p;
-    fillFullViewport('rgba(6, 9, 17, 0.64)');
+    fillFullViewport('rgba(36, 50, 75, 0.26)');
     const wg = cx.createRadialGradient(LW / 2, LH * 0.45, 10, LW / 2, LH * 0.45, 210);
     wg.addColorStop(0, 'rgba(228, 208, 168, 0.16)'); wg.addColorStop(1, 'rgba(228, 208, 168, 0)');
     fillFullViewport(wg);
 
     const cw = 294, ch = 264, cx0 = (LW - cw) / 2, cy0 = LH * 0.32;
     roundRect(cx, cx0, cy0, cw, ch, T.r2);
-    cx.fillStyle = 'rgba(17, 24, 40, 0.96)'; cx.fill();
+    cx.fillStyle = 'rgba(255, 255, 255, 0.97)'; cx.fill();
     cx.strokeStyle = 'rgba(228, 208, 168, 0.45)'; cx.lineWidth = 1.2; cx.stroke();
 
     cx.textAlign = 'center';
-    cx.fillStyle = '#f3e5c6'; cx.font = `400 11px ${FONT_SANS}`;
+    cx.fillStyle = '#b98328'; cx.font = `400 11px ${FONT_SANS}`;
     cx.fillText(t.winTag, LW / 2, cy0 + 32);
 
     cx.fillStyle = T.textPrimary; cx.font = `700 26px ${FONT_SERIF}`;
