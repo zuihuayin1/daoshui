@@ -105,7 +105,7 @@ const I18N = {
     modeHardFull: '困难模式',
     modeMasterFull: '高难模式',
     modeCustomFull: '自由定制',
-    modeDescNormal: '无限撤销 · 最多加3空瓶',
+    modeDescNormal: '紧凑空瓶 · 按优先目标色通关更顺手',
     modeDescHard: '无免费撤销 · 可用背包道具 · 高挑战局',
     lvTitle: (L) => `第 ${L} 关`,
     lvShort: (L) => `第${L}关`,
@@ -131,6 +131,11 @@ const I18N = {
     language: '语言 / Language',
     volume: '音量',
     symAssist: '色觉符号辅助',
+    resetSave: '清空游戏进度',
+    resetSaveConfirm: '再点一次确认清空',
+    resetSaveDone: '已清空进度，从第 1 关重新开始',
+    targetLabel: '优先目标',
+    targetHit: (name) => `完成目标【${name}】！+1 蓝莓`,
     on: '开启',
     off: '关闭',
     achTitle: '成就与称号',
@@ -249,7 +254,7 @@ const I18N = {
     modeHardFull: 'Hard Mode',
     modeMasterFull: 'Master Mode',
     modeCustomFull: 'Custom Mode',
-    modeDescNormal: 'Unlimited undo · +3 tubes max',
+    modeDescNormal: 'Compact empty tubes · Follow target colors',
     modeDescHard: '0 free undos · Inventory props · Challenging',
     lvTitle: (L) => `Level ${L}`,
     lvShort: (L) => `Lv.${L}`,
@@ -275,6 +280,11 @@ const I18N = {
     language: 'Language / 语言',
     volume: 'Volume',
     symAssist: 'Symbol Assist',
+    resetSave: 'Reset Progress',
+    resetSaveConfirm: 'Tap again to confirm',
+    resetSaveDone: 'Progress cleared — back to Level 1',
+    targetLabel: 'Target',
+    targetHit: (name) => `Target [${name}] clear! +1 Berry`,
     on: 'On',
     off: 'Off',
     achTitle: 'Achievements & Titles',
@@ -437,21 +447,20 @@ function levelHash(L, mode) {
   return x - Math.floor(x);
 }
 function colorsForLevel(L, mode) {
-  if (mode === 'normal') {
-    if (L === 1) return 3;
-    if (L === 2) return 4;
-    if (L === 3) return 6;
-    if (L === 4) return 7;
-    if (L === 5) return 8;
-    if (L === 6) return 9;
-    if (L === 7) return 10;
-    if (L === 8) return 11;
-    return 12; // 第9关起全满12色（14个瓶子）
-  }
-  return Math.min(12, 6 + Math.floor((L - 1) * 0.85));
+  if (L === 1) return 3;
+  if (L === 2) return 4;
+  if (L === 3) return 5;
+  if (L === 4) return 6;
+  if (L === 5) return 7;
+  if (L === 6) return 8;
+  if (L === 7) return 9;
+  if (L === 8) return 10;
+  if (L === 9) return 11;
+  return 12; // 第10关起全满12色
 }
 function emptiesForLevel(L, mode) {
-  if (mode === 'normal' && L === 1) return 3;
+  // 尽量减少空瓶：第1关2个空瓶引导，第2~3关紧缩到仅1个空瓶，第4关起2个空瓶
+  if (L === 2 || L === 3) return 1;
   return 2;
 }
 function mysteryRatioForLevel(L, mode) {
@@ -682,18 +691,14 @@ function scoreLevelDifficulty(tubes, sol, C) {
 }
 
 function targetDifficultyForLevel(L, mode, dda) {
-  let target = 55;
-  if (mode === 'normal') {
-    if (L === 1) target = 20;
-    else if (L === 2) target = 48;
-    else if (L <= 4) target = 58 + (L - 3) * 6;
-    else {
-      target = 64 + Math.min(26, (L - 4) * 2.2);
-      if (L % 10 === 5) target += 6;
-      else if (L % 10 === 9 || L % 10 === 0) target += 11;
-    }
-  } else {
-    target = 74 + Math.min(22, L * 1.6);
+  let target = 62;
+  if (L === 1) target = 20;
+  else if (L === 2) target = 62;
+  else if (L === 3) target = 70;
+  else {
+    target = 72 + Math.min(24, (L - 3) * 2.4);
+    if (L % 10 === 5) target += 5;
+    else if (L % 10 === 9 || L % 10 === 0) target += 9;
   }
   if ((dda || 0) < -0.5) target -= 10;
   else if ((dda || 0) > 0.5) target += 5;
@@ -706,7 +711,7 @@ function genLevel(L, mode, dda) {
   const palette = shuffle(pool).slice(0, C);
 
   const ddaVal = dda || 0;
-  const candCount = mode === 'hard' ? 12 : (L >= 6 ? 10 : (L >= 2 ? 6 : 1));
+  const candCount = E === 1 ? 18 : (L >= 6 ? 10 : (L >= 2 ? 8 : 1));
   if (candCount === 1) return genLevelFromPalette(palette, E, L, mode);
 
   const targetDiff = targetDifficultyForLevel(L, mode, ddaVal);
@@ -971,6 +976,8 @@ let showShopModal = false;
 let showHistoryModal = false;
 let modalT0 = 0;
 let modalClosing = null; // { fn, t0 } 平滑关闭过渡
+let targetOrder = [], targetStep = 0;
+let resetConfirmUntil = 0;
 let extraTubesUsed = 0;
 function maxExtraTubesForMode(mode) { return mode === 'normal' ? 3 : 1; }
 let pendingProps = { tube: 0, shuffle: 0, undo: 0, magic: 0 };
@@ -1156,8 +1163,8 @@ function computeStars(propsUsed) {
   return 1;
 }
 
-function maxUndosForMode(mode) {
-  return mode === 'hard' ? 0 : Infinity;
+function maxUndosForMode() {
+  return Infinity;
 }
 
 function unlockAch(id) {
@@ -1302,9 +1309,9 @@ function layout() {
     rowCounts = [c1, c2, n - c1 - c2];
   }
   const rows = rowCounts.length;
-  const rowY = rows === 1 ? [LH * 0.47]
-             : rows === 2 ? [LH * 0.35, LH * 0.60]
-             :              [LH * 0.25, LH * 0.47, LH * 0.69];
+  const rowY = rows === 1 ? [LH * 0.48]
+             : rows === 2 ? [LH * 0.37, LH * 0.61]
+             :              [LH * 0.27, LH * 0.48, LH * 0.69];
   for (let r = 0; r < rows; r++) {
     const cnt = rowCounts[r];
     const GAP = Math.min(28, (LW - 36 - cnt * TW) / Math.max(1, cnt - 1));
@@ -1377,6 +1384,78 @@ function revealMysteryTop(idx) {
   }
 }
 
+function isColorDone(c) {
+  return tubes.some(t => isTubeDone(t) && t[0] === c);
+}
+function recomputeTargetStep() {
+  targetStep = 0;
+  while (targetStep < targetOrder.length && isColorDone(targetOrder[targetStep])) targetStep++;
+}
+function buildTargetOrder(board, locks) {
+  const order = [];
+  const sol = solve(board, 80000, locks);
+  if (Array.isArray(sol) && sol.length) {
+    let sim = board.map(t => t.slice());
+    for (const [from, to] of sol) {
+      const nxt = applyPour(sim, from, to);
+      if (!nxt) break;
+      sim = nxt;
+      if (isTubeDone(sim[to])) {
+        const col = sim[to][0];
+        if (!order.includes(col)) order.push(col);
+      }
+    }
+  }
+  // 补齐剩余颜色
+  for (const t of board) for (const c of t) if (!order.includes(c)) order.push(c);
+  targetOrder = order;
+  targetStep = 0;
+}
+function onColorCompleted(c, suppressToast) {
+  if (!targetOrder.length) return;
+  const hitCur = targetStep < targetOrder.length && targetOrder[targetStep] === c;
+  recomputeTargetStep();
+  if (hitCur && !isSolved(tubes)) {
+    save.blueberries = (save.blueberries || 0) + 1;
+    persistSave();
+    if (!suppressToast) {
+      const def = COLOR_DEFS[c];
+      showToast(L().targetHit(def ? (lang === 'zh' ? def.zh : def.en) : ''), 1.6);
+    }
+  }
+}
+function resetSaveProgress() {
+  try {
+    localStorage.removeItem('ds_save_v2');
+    localStorage.removeItem('ds_max_lv');
+  } catch (e) {}
+  save = {
+    normal: { unlocked: 1, stars: {} },
+    hard:   { unlocked: 1, stars: {} },
+    master: { unlocked: 1, stars: {} },
+    ach:    {},
+    equippedTitle: '',
+    noHintClears: 0,
+    spentStars: 0,
+    inv: { tube: 0, shuffle: 0, undo: 0, magic: 0 },
+    records: [],
+    shopBuys: 0,
+    threeStarStreak: 0,
+    totalClears: 0,
+    customClears: 0,
+    dda: 0,
+    blueberries: 0,
+    pity: 0,
+    customBoards: [],
+  };
+  menuMode = 'normal';
+  menuPage = 0;
+  resetConfirmUntil = 0;
+  showSettingsModal = false;
+  showToast(L().resetSaveDone, 2.0);
+  if (scene === 'play') startLevel(1, 'normal', true);
+}
+
 function startLevel(Lv, mode, silent) {
   gameMode = mode || menuMode || 'normal';
   level = Math.max(1, Lv);
@@ -1389,6 +1468,7 @@ function startLevel(Lv, mode, silent) {
     initMystery = mystery.map(m => m.slice());
   });
   parMoves = calcParForBoard(initTubes, initFrozenKey);
+  buildTargetOrder(tubes, frozenKey);
   sel = -1; moves = 0; undos = []; undosUsed = 0; hintsUsed = 0; propsUsedThisGame = 0; restartsThisLevel = 0;
   extraTubesUsed = 0;
   resetPendingProps();
@@ -1437,6 +1517,7 @@ function startCustomGame(savedBoard) {
   frozenKey = new Array(tubes.length).fill(-1);
   initFrozenKey = frozenKey.slice();
   parMoves = calcParForBoard(initTubes);
+  buildTargetOrder(tubes, frozenKey);
   sel = -1; moves = 0; undos = []; undosUsed = 0; hintsUsed = 0; propsUsedThisGame = 0;
   extraTubesUsed = 0;
   resetPendingProps();
@@ -1493,6 +1574,7 @@ function doUndo() {
   undos.pop();
   sealAnim[m.to] = null;
   if (m.frozenSnap) frozenKey = m.frozenSnap.slice();
+  recomputeTargetStep();
   moves = Math.max(0, moves - 1);
   sel = -1; hint = null;
   sfxSelect();
@@ -1655,6 +1737,7 @@ function doRestart() {
   undos = []; moves = 0; undosUsed = 0; hintsUsed = 0; propsUsedThisGame = 0;
   extraTubesUsed = 0;
   resetPendingProps();
+  targetStep = 0;
   sel = -1; hint = null; winTime = 0; winPending = 0;
   confetti = []; rings = [];
   layout();
@@ -1804,6 +1887,7 @@ function commitAnim(now) {
       sfxFrostBreak();
       showToast(L().frostUnlocked, 1.8);
     }
+    onColorCompleted(c, unlockedAny);
     if (!isSolved(tubes)) sfxTubeComplete();
   }
   checkWin(justSealed);
@@ -2493,50 +2577,28 @@ function drawLevels(now) {
     menuHits.push({ id, x: btn.x - btn.r - 4, y: btn.y - btn.r - 4, w: btn.r * 2 + 8, h: btn.r * 2 + 8 });
   }
 
-  // 3 个模式选项卡
-  if (menuMode === 'master' || !save[menuMode]) menuMode = 'normal';
-  const modes = [
-    { id: 'normal', label: t.modeNormal },
-    { id: 'hard',   label: t.modeHard },
-    { id: 'custom', label: t.modeCustom },
-  ];
-  const tabW = 108, tabH = 38, tabGap = 9, tabX0 = 24, tabY = 92;
-  for (let i = 0; i < modes.length; i++) {
-    const m = modes[i];
-    const x = tabX0 + i * (tabW + tabGap);
-    const active = menuMode === m.id;
-    const hitId = `mode:${m.id}`;
-    const hov = hoverId === hitId;
-    const sc = getPressScale(hitId, now);
-    cx.save();
-    cx.translate(x + tabW / 2, tabY + tabH / 2);
-    if (sc !== 1) cx.scale(sc, sc);
-    roundRect(cx, -tabW / 2, -tabH / 2, tabW, tabH, T.r1);
-    cx.fillStyle = active ? 'rgba(144,184,255,0.22)' : (hov ? T.bg3Hover : T.bg3);
-    cx.fill();
-    cx.strokeStyle = active ? T.accent : (hov ? T.borderNormal : T.borderSubtle);
-    cx.lineWidth = 1; cx.stroke();
-    cx.fillStyle = active ? T.textPrimary : T.textSecondary;
-    cx.font = `${active ? 600 : 400} 13px ${FONT_SANS}`;
-    cx.textAlign = 'center';
-    cx.fillText(m.label, 0, 5);
-    cx.restore();
-    menuHits.push({ id: hitId, x, y: tabY, w: tabW, h: tabH });
-  }
+  // 单一主线模式 + 自由定制快捷入口
+  menuMode = 'normal';
+  const cw = 96, ch = 32, cx0 = 24, cy0 = 94;
+  const chov = hoverId === 'mode:custom';
+  roundRect(cx, LW - 24 - cw, cy0, cw, ch, 16);
+  cx.fillStyle = chov ? T.bg3Hover : T.bg3; cx.fill();
+  cx.strokeStyle = chov ? T.accent : T.borderSubtle; cx.lineWidth = 1; cx.stroke();
+  cx.fillStyle = T.textSecondary; cx.font = `500 12px ${FONT_SANS}`; cx.textAlign = 'center';
+  cx.fillText(t.modeCustom, LW - 24 - cw / 2, cy0 + 20);
+  menuHits.push({ id: 'mode:custom', x: LW - 24 - cw, y: cy0, w: cw, h: ch });
 
-  // 模式说明条
-  const desc = menuMode === 'normal' ? t.modeDescNormal : t.modeDescHard;
   cx.textAlign = 'left';
   cx.fillStyle = T.textMuted;
   cx.font = `400 12px ${FONT_SANS}`;
-  cx.fillText(desc, 24, 154);
+  cx.fillText(t.modeDescNormal, cx0, cy0 + 20);
 
   // 关卡格子（4 列 × 5 行 = 每页 20 关，未解锁显示锁头）
   const mSave = save[menuMode];
   const unlocked = mSave.unlocked;
   const cols = 4, rows = 5, cellW = 78, cellH = 88, gapX = 10, gapY = 10;
   const gridX = (LW - (cols * cellW + (cols - 1) * gapX)) / 2;
-  const gridY = 174;
+  const gridY = 148;
   const startLv = menuPage * 20 + 1;
 
   for (let idx = 0; idx < 20; idx++) {
@@ -2691,8 +2753,7 @@ function drawHUD(now) {
   cx.textAlign = 'left';
   cx.fillStyle = T.textPrimary;
   cx.font = `700 22px ${FONT_SERIF}`;
-  const modeTag = gameMode === 'hard' ? ` · ${t.modeHard}` : '';
-  const titleStr = gameMode === 'custom' ? t.modeCustomFull : `${t.lvTitle(level)}${modeTag}`;
+  const titleStr = gameMode === 'custom' ? t.modeCustomFull : t.lvTitle(level);
   cx.fillText(titleStr, 66, 44);
 
   const C = gameMode === 'custom' ? customCfg.colors.length : colorsForLevel(level, gameMode);
@@ -2701,6 +2762,39 @@ function drawHUD(now) {
   cx.font = `400 12px ${FONT_SANS}`;
   const metaLine = t.hudMeta(C, C + E);
   cx.fillText(metaLine, 66, 65);
+
+  // 顶部「优先目标色」引导胶囊
+  if (targetOrder.length > 0 && targetStep < targetOrder.length && !winTime) {
+    const curCol = targetOrder[targetStep];
+    const nextCol = targetStep + 1 < targetOrder.length ? targetOrder[targetStep + 1] : -1;
+    const pillW = nextCol >= 0 ? 182 : 156, pillH = 30;
+    const px0 = (LW - pillW) / 2, py0 = 84;
+    roundRect(cx, px0, py0, pillW, pillH, 15);
+    cx.fillStyle = T.bg3; cx.fill();
+    cx.strokeStyle = T.borderSubtle; cx.lineWidth = 1; cx.stroke();
+
+    cx.textAlign = 'left'; cx.fillStyle = T.textSecondary; cx.font = `500 11.5px ${FONT_SANS}`;
+    cx.fillText(t.targetLabel, px0 + 14, py0 + 19);
+
+    // 当前目标色圆徽章
+    const c1x = px0 + 78, cy = py0 + 15;
+    cx.beginPath(); cx.arc(c1x, cy, 8.5, 0, Math.PI * 2);
+    cx.fillStyle = PALETTE[curCol] || '#888'; cx.fill();
+    cx.strokeStyle = 'rgba(255,255,255,0.9)'; cx.lineWidth = 1.6; cx.stroke();
+    if (symbolMode) drawColorSymbol(cx, curCol, cy);
+
+    // 下一个预告色
+    if (nextCol >= 0) {
+      const c2x = px0 + 102;
+      cx.save(); cx.globalAlpha = 0.55;
+      cx.beginPath(); cx.arc(c2x, cy, 6.2, 0, Math.PI * 2);
+      cx.fillStyle = PALETTE[nextCol] || '#888'; cx.fill();
+      cx.restore();
+    }
+
+    cx.textAlign = 'right'; cx.fillStyle = T.textMuted; cx.font = `600 11px ${FONT_SANS}`;
+    cx.fillText(`${Math.min(targetStep + 1, targetOrder.length)}/${targetOrder.length}`, px0 + pillW - 14, py0 + 19);
+  }
 
   // 右上角：符号辅助 & 设置
   for (const [btn, id, active] of [[ICON_SYM, 'sym', symbolMode], [ICON_SET, 'open_set', false]]) {
@@ -2852,7 +2946,7 @@ function drawSettingsModal() {
   settingsHits = [];
   const t = L();
   cx.save();
-  const mw = LW - 48, mh = 320, mx = 24, my = (LH - mh) / 2;
+  const mw = LW - 48, mh = 376, mx = 24, my = (LH - mh) / 2;
   roundRect(cx, mx, my, mw, mh, T.r2);
   cx.fillStyle = T.modalBg; cx.fill();
   cx.strokeStyle = T.borderNormal; cx.lineWidth = 1; cx.stroke();
@@ -2902,6 +2996,20 @@ function drawSettingsModal() {
   cx.textAlign = 'center'; cx.font = `500 13px ${FONT_SANS}`;
   cx.fillText(symbolMode ? t.on : t.off, sbX + sbW / 2, sbY + 21);
   settingsHits.push({ id: 'set_sym', x: sbX, y: sbY, w: sbW, h: sbH });
+
+  // 清空游戏进度按钮（二次点击确认）
+  const rbW = mw - 48, rbH = 38, rbX = mx + 24, rbY = my + 272;
+  const confirming = performance.now() < resetConfirmUntil;
+  const rbHov = hoverId === 'set_reset';
+  roundRect(cx, rbX, rbY, rbW, rbH, T.r1);
+  cx.fillStyle = confirming ? 'rgba(235, 87, 87, 0.16)' : (rbHov ? 'rgba(235, 87, 87, 0.08)' : T.bg3);
+  cx.fill();
+  cx.strokeStyle = confirming ? '#e05252' : T.borderSubtle;
+  cx.lineWidth = 1; cx.stroke();
+  cx.fillStyle = confirming ? '#c93b3b' : '#b85c5c';
+  cx.textAlign = 'center'; cx.font = `600 13px ${FONT_SANS}`;
+  cx.fillText(confirming ? t.resetSaveConfirm : t.resetSave, rbX + rbW / 2, rbY + 24);
+  settingsHits.push({ id: 'set_reset', x: rbX, y: rbY, w: rbW, h: rbH });
 
   cx.fillStyle = T.textMuted; cx.font = `400 12px ${FONT_SANS}`;
   cx.fillText(t.closeHint, LW / 2, my + mh - 20);
@@ -4472,7 +4580,7 @@ function hitTest(px, py) {
   }
   if (showSettingsModal) {
     for (const h of settingsHits) if (px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h) return h.id;
-    const mw = LW - 48, mh = 320, mx = 24, my = (LH - mh) / 2;
+    const mw = LW - 48, mh = 376, mx = 24, my = (LH - mh) / 2;
     if (px < mx || px > mx + mw || py < my || py > my + mh) return 'set_close';
     return null;
   }
@@ -4539,6 +4647,7 @@ function handleTap(px, py) {
   if (id === 'set_close') { closeModalAnim(drawSettingsModal, () => { showSettingsModal = false; }); sfxDeselect(); return; }
   if (id.startsWith('set_lang:')) { lang = id.slice(9); persistSave(); sfxSelect(); return; }
   if (id === 'set_sym') { symbolMode = !symbolMode; persistSave(); sfxSelect(); return; }
+  if (id === 'set_reset') { const now = performance.now(); if (now < resetConfirmUntil) { resetSaveProgress(); sfxAch(); } else { resetConfirmUntil = now + 3500; sfxSelect(); } return; }
   if (id === 'set_vol') {
     const barX = 48, barW = LW - 96;
     volume = clamp01((px - barX) / barW);
